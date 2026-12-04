@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import libelles from '../../../../content/fr/suivi.json';
 import { EtatAdministration } from '../../../core/suivi/etat-administration';
-import { ServiceSuivi, type InscriptionSuivie } from '../../../core/suivi/service-suivi';
+import {
+  ServiceSuivi,
+  type InscriptionSuivie,
+  type InscriptionsEnAttente,
+} from '../../../core/suivi/service-suivi';
 
 /**
  * Suivi des inscriptions (CLAUDE.md §5.7).
@@ -37,6 +41,10 @@ export class SuiviInscriptions {
   protected readonly message = signal<string | null>(null);
   protected readonly exportEnCours = signal(false);
 
+  /** Les inscriptions bloquees en attente de paiement. Null si le decompte
+   *  a echoue : le bandeau disparait plutot que d afficher un chiffre faux. */
+  protected readonly enAttente = signal<InscriptionsEnAttente | null>(null);
+
   /** Inscription dont la suppression attend confirmation. */
   protected readonly suppressionAConfirmer = signal<InscriptionSuivie | null>(null);
 
@@ -62,7 +70,47 @@ export class SuiviInscriptions {
 
       this.inscriptions.set(liste);
     });
+
+    // Le decompte des inscriptions bloquees, demande separement. En
+    // parallele et non a la suite : il n'est qu'un signal d'alerte, et il ne
+    // doit ni retarder la liste, ni l'empecher de s'afficher s'il echoue.
+    this.service.inscriptionsEnAttente().subscribe((attente) => {
+      this.enAttente.set(attente);
+    });
   }
+
+  /**
+   * Depuis combien de temps la plus ancienne inscription bloquee attend, en
+   * heures entieres. Zero quand il n'y en a aucune.
+   */
+  protected readonly attenteEnHeures = computed(() =>
+    Math.floor(this.enAttente()?.depuisHeures ?? 0),
+  );
+
+  /**
+   * Le bandeau d'alerte ne s'affiche qu'au-dela d'une heure.
+   *
+   * En deca, c'est le fonctionnement normal : quelqu'un a ouvert le
+   * formulaire il y a dix minutes et n'a pas encore paye, ou n'a jamais paye.
+   * Une alerte a chaque panier abandonne serait du bruit, et on cesserait de
+   * la lire, ce qui est exactement le contraire du but.
+   */
+  /** « 3 inscriptions en attente », accordé au nombre. */
+  protected readonly compteEnAttente = computed(() => {
+    const nombre = this.enAttente()?.nombre ?? 0;
+    return nombre === 1
+      ? this.t.enAttente.compte.une
+      : this.t.enAttente.compte.plusieurs.replace('{nombre}', String(nombre));
+  });
+
+  protected readonly ancienneteEnAttente = computed(() =>
+    this.t.enAttente.anciennete.replace('{heures}', String(this.attenteEnHeures())),
+  );
+
+  protected readonly alerteEnAttente = computed(() => {
+    const attente = this.enAttente();
+    return attente !== null && attente.nombre > 0 && (attente.depuisHeures ?? 0) >= 1;
+  });
 
   protected exporter(): void {
     this.exportEnCours.set(true);

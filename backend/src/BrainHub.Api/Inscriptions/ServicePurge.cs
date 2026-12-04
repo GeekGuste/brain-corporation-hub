@@ -17,10 +17,25 @@ namespace BrainHub.Api.Inscriptions;
 /// confirmee n'est jamais touchee ici : sa suppression est une action manuelle
 /// de la page de suivi (§5.7).
 ///
-/// Le delai est large a dessein. Un paiement par carte qui demande une
-/// authentification peut prendre plusieurs minutes, et un evenement Stripe
-/// tardif doit encore trouver sa ligne : purger trop tot ferait perdre des
-/// paiements reellement aboutis.
+/// LE DELAI PAR DEFAUT EST PASSE DE 48 HEURES A UNE SEMAINE, et ce n'est pas
+/// du confort : 48 heures etait une faute.
+///
+/// Stripe rejoue un webhook en echec pendant TROIS JOURS. Avec une retention
+/// de deux jours, une livraison qui aboutissait a la soixantieme heure ne
+/// trouvait plus sa ligne : l'inscription etait deja supprimee, le paiement
+/// reste encaisse chez Stripe, et le stagiaire n'existait plus nulle part. La
+/// retention doit donc depasser la fenetre de rejeu de Stripe, pas l'inverse.
+///
+/// Une semaine laisse en plus le temps a un humain de s'apercevoir d'une
+/// panne, d'y remedier et de rejouer les evenements a la main. C'est
+/// exactement ce qui manquait le 13 novembre 2026, quand le webhook de preprod
+/// a ete bloque pendant des semaines sans que rien ne le signale.
+///
+/// Le cout de cette prolongation est reel et assume : des donnees sensibles de
+/// personnes qui n'ont jamais paye restent cinq jours de plus. Il reste tres
+/// loin des trois ans que la politique de confidentialite du client autorise
+/// pour une demande non suivie d'inscription, et la minimisation reste
+/// respectee : la ligne part toute seule, sans intervention.
 /// </summary>
 public sealed class ServicePurge(
     IServiceProvider fournisseur,
@@ -30,7 +45,7 @@ public sealed class ServicePurge(
 {
     protected override async Task ExecuteAsync(CancellationToken annulation)
     {
-        var heuresDeRetention = configuration.GetValue<int?>("Purge:HeuresAvantSuppression") ?? 48;
+        var heuresDeRetention = configuration.GetValue<int?>("Purge:HeuresAvantSuppression") ?? 168;
         var heuresEntreDeuxPassages = configuration.GetValue<int?>("Purge:HeuresEntreDeuxPassages") ?? 6;
 
         if (heuresDeRetention <= 0)

@@ -10,7 +10,21 @@
     <!-- Pas de meta theme-color ici : ce serait une couleur ecrite en dur hors
          du fichier de theme (CLAUDE.md §14). Elle sera posee a la livraison de
          la charte, depuis styles/_theme.scss. -->
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- Icone du site, tiree du logo de Brain Corporation Hub.
+         C'est la PANSE DU B SEULE, et non le logo entier : le logo est un
+         mot-symbole qui contient « Brain Corporation HUB » en toutes lettres,
+         illisible a la taille d'un onglet. Le B est le glyphe le plus grand et
+         le plus reconnaissable, il tient a 16 px.
+
+         Le .ico contient trois tailles, 16, 32 et 48 : le navigateur prend
+         celle qui lui convient au lieu de reduire la plus grande, ce qui
+         brouille les contours.
+
+         L'icone Apple est a part et plus grande : iOS ne lit pas le .ico, et
+         il pose cette image telle quelle sur l'ecran d'accueil, d'ou sa marge
+         plus genereuse. -->
+    <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   </head>
   <body>
     <app-root></app-root>

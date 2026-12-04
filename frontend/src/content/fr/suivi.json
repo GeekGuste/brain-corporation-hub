@@ -32,6 +32,31 @@
       "actions": "Actions"
     }
   },
+  "enAttente": {
+    "$commentaire": [
+      "Bandeau d alerte, affiche UNIQUEMENT quand des inscriptions restent",
+      "bloquees au statut « en attente de paiement » depuis plus d une heure.",
+      "",
+      "Pourquoi il existe : la liste ne montre que les inscriptions",
+      "confirmees. Quand le webhook Stripe cesse d arriver, des paiements",
+      "REELS s accumulent sans que rien ne le signale, et la page affiche",
+      "« aucune inscription » avec aplomb. C est arrive le 13 novembre 2026.",
+      "",
+      "Le seuil d une heure evite le bruit : un panier abandonne de ce matin",
+      "n a rien d anormal, et une alerte permanente cesserait d etre lue.",
+      "",
+      "Le texte ne promet rien et n accuse rien : il dit ce qui est observe,",
+      "et ou regarder."
+    ],
+    "titre": "Des inscriptions attendent toujours leur paiement",
+    "texte": "Elles n’apparaissent pas dans la liste ci-dessous, qui ne montre que les inscriptions confirmées.",
+    "compte": {
+      "une": "1 inscription en attente",
+      "plusieurs": "{nombre} inscriptions en attente"
+    },
+    "anciennete": "La plus ancienne attend depuis {heures} h.",
+    "explication": "Si ce nombre ne descend jamais, c’est le signe que Stripe n’arrive plus à joindre le site : vérifiez les tentatives de livraison dans le tableau de bord Stripe."
+  },
   "residence": {
     "ResidentEnFrance": "En France",
     "ResidentALEtranger": "À l’étranger"

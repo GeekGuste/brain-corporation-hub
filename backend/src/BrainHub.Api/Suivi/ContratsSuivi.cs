@@ -36,3 +36,17 @@ public sealed record InscriptionSuivie(
     bool? FormationSuivie);
 
 public sealed record DemandePresence(bool? Suivie);
+
+/// <summary>
+/// Les inscriptions bloquees au statut « en attente de paiement ».
+///
+/// Elles n'apparaissent pas dans la liste, et c'est voulu : ce sont des
+/// paniers abandonnes. Mais leur nombre, lui, doit etre visible : si le
+/// webhook Stripe cesse d'arriver, des paiements REELS s'accumulent ici sans
+/// que rien ne le signale, et le gestionnaire voit une page vide.
+///
+/// « DepuisHeures » est l'anciennete de la plus vieille. Un panier abandonne
+/// de ce matin n'a rien d'anormal ; une ligne de trois jours dit qu'une
+/// mecanique est cassee.
+/// </summary>
+public sealed record InscriptionsEnAttente(int Nombre, double? DepuisHeures);

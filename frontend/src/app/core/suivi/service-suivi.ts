@@ -27,6 +27,19 @@ export interface InscriptionSuivie {
 
 
 /** Une adresse prevenue d un paiement confirme. */
+/**
+ * Les inscriptions bloquees au statut « en attente de paiement ».
+ *
+ * depuisHeures est l anciennete de la plus vieille, et c est elle qui
+ * distingue le normal de l anormal : un panier abandonne de ce matin n a
+ * rien d etonnant, une ligne de trois jours dit qu une mecanique est
+ * cassee. Null quand il n y en a aucune.
+ */
+export interface InscriptionsEnAttente {
+  readonly nombre: number;
+  readonly depuisHeures: number | null;
+}
+
 export interface DestinataireNotification {
   readonly id: string;
   readonly email: string;
@@ -85,6 +98,27 @@ export class ServiceSuivi {
   inscriptions(): Observable<readonly InscriptionSuivie[] | null> {
     return this.http
       .get<InscriptionSuivie[]>(`${ServiceSuivi.BASE}/inscriptions`, ServiceSuivi.AVEC_SESSION)
+      .pipe(catchError(() => of(null)));
+  }
+
+  /**
+   * Le nombre d'inscriptions bloquees en attente de paiement.
+   *
+   * UN DECOMPTE, PAS UNE LISTE : ces personnes n'ont jamais paye et leurs
+   * donnees sont sensibles par nature. Mais leur nombre doit etre visible,
+   * sans quoi une panne du webhook laisse des paiements reels s'accumuler
+   * derriere une page qui affiche « aucune inscription ».
+   *
+   * Null en cas d'echec : le bandeau disparait alors au lieu d'afficher un
+   * chiffre faux. Ce decompte est un signal d'alerte, il ne doit jamais
+   * empecher la page de fonctionner.
+   */
+  inscriptionsEnAttente(): Observable<InscriptionsEnAttente | null> {
+    return this.http
+      .get<InscriptionsEnAttente>(
+        `${ServiceSuivi.BASE}/inscriptions/en-attente`,
+        ServiceSuivi.AVEC_SESSION,
+      )
       .pipe(catchError(() => of(null)));
   }
 

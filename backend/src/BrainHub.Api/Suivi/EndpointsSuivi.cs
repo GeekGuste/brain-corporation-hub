@@ -69,6 +69,48 @@ public static class EndpointsSuivi
         .RequireAuthorization();
 
         // ---------------------------------------------------------------------
+        // Les inscriptions bloquees en attente de paiement
+        // ---------------------------------------------------------------------
+        // UN DECOMPTE, PAS UNE LISTE. Les paniers abandonnes n'ont pas a
+        // s'afficher nominativement : ce sont des gens qui n'ont jamais paye,
+        // et leurs donnees sont sensibles par nature (CLAUDE.md §15). On ne
+        // renvoie donc ni nom, ni email, ni categorie : un nombre et une
+        // anciennete.
+        //
+        // Pourquoi ce decompte existe : quand le webhook Stripe n'arrive plus,
+        // des paiements REELS restent bloques a ce statut, invisibles, et la
+        // page affiche « aucune inscription » avec aplomb. C'est exactement ce
+        // qui s'est produit le 13 novembre 2026, et rien dans l'interface ne
+        // permettait de s'en apercevoir.
+        //
+        // Lecture seule : les deux seules actions d'ecriture de la page
+        // restent la presence et la suppression (CLAUDE.md §5.7).
+        groupe.MapGet("/inscriptions/en-attente", async (
+            BrainHubDbContext contexte,
+            TimeProvider horloge,
+            CancellationToken annulation) =>
+        {
+            var enAttente = contexte.Inscriptions
+                .AsNoTracking()
+                .Where(inscription => inscription.Statut != StatutInscription.Confirmee);
+
+            var nombre = await enAttente.CountAsync(annulation);
+
+            // Null quand il n'y en a aucune : « zero heure » laisserait croire
+            // qu'il en existe une, toute fraiche.
+            DateTimeOffset? plusAncienne = nombre == 0
+                ? null
+                : await enAttente.MinAsync(inscription => inscription.DateSoumission, annulation);
+
+            var depuisHeures = plusAncienne is null
+                ? (double?)null
+                : Math.Round((horloge.GetUtcNow() - plusAncienne.Value).TotalHours, 1);
+
+            return Results.Ok(new InscriptionsEnAttente(nombre, depuisHeures));
+        })
+        .RequireAuthorization();
+
+        // ---------------------------------------------------------------------
         // Export CSV (CLAUDE.md §5.7)
         // ---------------------------------------------------------------------
         groupe.MapGet("/inscriptions/export", async (

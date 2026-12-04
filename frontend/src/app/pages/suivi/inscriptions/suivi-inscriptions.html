@@ -28,6 +28,34 @@
   <p class="alert alert-warning" role="alert">{{ texte }}</p>
 }
 
+<!-- =========================================================================
+     INSCRIPTIONS BLOQUEES EN ATTENTE DE PAIEMENT
+     -------------------------------------------------------------------------
+     N'apparait que s'il y en a, et seulement au-dela d'une heure : un panier
+     abandonne de ce matin n'a rien d'anormal, et une alerte permanente
+     cesserait d'etre lue.
+
+     Un DECOMPTE, pas une liste. Ces personnes n'ont jamais paye et leurs
+     donnees sont sensibles par nature : ni nom, ni email, ni categorie ne
+     remontent du serveur (CLAUDE.md §15).
+
+     « status » et non « alert » : c'est une information de gestion, pas une
+     urgence. Les lecteurs d'ecran l'annoncent sans interrompre la lecture.
+     ========================================================================= -->
+@if (alerteEnAttente()) {
+  <aside class="attente" role="status">
+    <h2 class="attente__titre">{{ t.enAttente.titre }}</h2>
+
+    <p class="attente__compte">
+      {{ compteEnAttente() }}
+      <span class="attente__anciennete">{{ ancienneteEnAttente() }}</span>
+    </p>
+
+    <p class="attente__texte">{{ t.enAttente.texte }}</p>
+    <p class="attente__texte attente__texte--dernier">{{ t.enAttente.explication }}</p>
+  </aside>
+}
+
 <!-- Rappel de ce que la colonne « barreau requis » veut dire, et surtout
      de ce qu'elle ne veut pas dire (CLAUDE.md §6). -->
 <p class="suivi__note">{{ t.barreau.aide }}</p>
